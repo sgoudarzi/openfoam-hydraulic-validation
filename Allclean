@@ -1,0 +1,10 @@
+#!/bin/bash
+cd "${0%/*}" || exit 1
+. "${WM_PROJECT_DIR:?}/bin/tools/CleanFunctions"
+
+cleanCase
+rm -rf constant/extendedFeatureEdgeMesh
+rm -f  constant/triSurface/spillway.eMesh
+rm -f  constant/triSurface/spillway*.obj
+rm -rf 0
+echo "==> Cleaned."

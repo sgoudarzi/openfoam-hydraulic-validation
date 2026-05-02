@@ -1,0 +1,127 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2512                                 |
+|   \\  /    A nd           | Web:      www.OpenFOAM.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volVectorField;
+    location    "0";
+    object      U;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+dimensions      [0 1 -1 0 0 0 0];
+
+internalField   uniform (0 0 0);
+
+boundaryField
+{
+    inlet
+    {
+        // ----------------------------------------------------------------
+        // Custom Q-ramp inlet velocity BC.
+        //
+        // For each face on the inlet patch:
+        //   - if face center z < d_target:
+        //         U = (q_target * ramp(t) / d_target, 0, 0)
+        //   - else:
+        //         U = (0, 0, 0)
+        //
+        // Hard-coded depth d_target = P + Hd = 5.0 m means the inlet
+        // delivers q over a 5 m water column.  The upstream water level
+        // near the spillway can rise above this as backwater develops --
+        // that is the H we report from the steady-state alpha field.
+        //
+        // Ramp(t) = min(t/t_ramp, 1.0) prevents the spurious pressure
+        // shock of an instant Q step against the initial reservoir.
+        //
+        // No runtime alpha lookup: simple, robust, no BC coupling.
+        // ----------------------------------------------------------------
+        type            codedFixedValue;
+        value           uniform (0 0 0);
+        name            spillwayInletQRamp;
+
+        codeInclude
+        #{
+            #include "fvCFD.H"
+        #};
+
+        codeOptions
+        #{
+            -I$(LIB_SRC)/finiteVolume/lnInclude \
+            -I$(LIB_SRC)/meshTools/lnInclude
+        #};
+
+        code
+        #{
+            const fvPatch& p = this->patch();
+            const scalar t   = this->db().time().value();
+
+            // ----- USER PARAMETERS -----
+            const scalar q_target = 2.18;   // m^3/(s*m), design head
+            const scalar d_target = 5.0;    // m, inlet water depth
+            const scalar t_ramp   = 5.0;    // s, ramp duration
+            // ---------------------------
+
+            const scalar f       = min(max(t / t_ramp, 0.0), 1.0);
+            const scalar Umag    = q_target * f / d_target;
+
+            const vectorField& Cf = p.Cf();
+            vectorField Upatch(p.size(), Foam::vector::zero);
+
+            forAll(p, faceI)
+            {
+                if (Cf[faceI].z() < d_target)
+                {
+                    Upatch[faceI] = vector(Umag, 0, 0);
+                }
+            }
+
+            // Diagnostic once per second of simulated time
+            static scalar lastLogged = -1.0;
+            if (t - lastLogged >= 1.0)
+            {
+                Info<< "spillwayInletQRamp: t = " << t
+                    << "  ramp = " << f
+                    << "  Umag = " << Umag << " m/s" << endl;
+                lastLogged = t;
+            }
+
+            this->operator==(Upatch);
+        #};
+    }
+
+    outlet
+    {
+        type            pressureInletOutletVelocity;
+        value           uniform (0 0 0);
+    }
+
+    atmosphere
+    {
+        type            pressureInletOutletVelocity;
+        value           uniform (0 0 0);
+    }
+
+    floor
+    {
+        type            noSlip;
+    }
+
+    spillway
+    {
+        type            noSlip;
+    }
+
+    frontAndBack
+    {
+        type            empty;
+    }
+}
+
+// ************************************************************************* //

@@ -1,0 +1,122 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2512                                 |
+|   \\  /    A nd           | Web:      www.OpenFOAM.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      controlDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+application     interFoam;
+
+startFrom       startTime;
+startTime       0;
+
+stopAt          endTime;
+endTime         30;
+
+deltaT          1e-4;
+
+writeControl    adjustable;
+writeInterval   0.5;
+
+purgeWrite      0;
+writeFormat     binary;
+writePrecision  8;
+writeCompression off;
+
+timeFormat      general;
+timePrecision   6;
+
+runTimeModifiable yes;
+
+// Free-surface tracking requires tighter Co cap on the alpha equation
+adjustTimeStep  yes;
+maxCo           1.0;
+maxAlphaCo      0.5;
+maxDeltaT       0.05;
+
+// ============================================================
+// Function objects
+// ============================================================
+// Removed for first run:
+//   - forces (single-phase tool; approximate for multiphase)
+//   - Q_crest cuttingPlane (sampledSurface syntax verification)
+//   - H_upstream cellZone (requires topoSet step)
+// At steady state Q_crest = Q_inlet by mass conservation, so Q_inlet
+// is sufficient for the headline C_d.  These will be added in
+// iteration 2 once the baseline runs cleanly.
+// ============================================================
+functions
+{
+    // Discharge through inlet patch (sum of phi over patch)
+    Q_inlet
+    {
+        type            surfaceFieldValue;
+        libs            ("libfieldFunctionObjects.so");
+        fields          (phi);
+        operation       sum;
+        regionType      patch;
+        name            inlet;
+        writeFields     false;
+        writeControl    timeStep;
+        writeInterval   1;
+        log             true;
+    }
+
+    // Save alpha=0.5 iso-surface as VTK each writeTime
+    freeSurface
+    {
+        type            surfaces;
+        libs            ("libsampling.so");
+        writeControl    writeTime;
+        surfaceFormat   vtk;
+        fields          (p U alpha.water);
+        interpolationScheme cellPoint;
+        surfaces
+        {
+            freeSurface
+            {
+                type        isoSurface;
+                isoField    alpha.water;
+                isoValue    0.5;
+                interpolate true;
+            }
+        }
+    }
+
+    // Time-averaging for steady-state field extraction (last 10 s)
+    fieldAverage1
+    {
+        type            fieldAverage;
+        libs            ("libfieldFunctionObjects.so");
+        timeStart       20;
+        writeControl    writeTime;
+        fields
+        (
+            U       { mean on; prime2Mean off; base time; }
+            p       { mean on; prime2Mean off; base time; }
+            alpha.water { mean on; prime2Mean off; base time; }
+        );
+    }
+
+    // Solver convergence monitoring
+    residuals
+    {
+        type            solverInfo;
+        libs            ("libutilityFunctionObjects.so");
+        fields          (U p_rgh alpha.water k omega);
+        writeControl    timeStep;
+        writeInterval   1;
+        log             true;
+    }
+}
+
+// ************************************************************************* //

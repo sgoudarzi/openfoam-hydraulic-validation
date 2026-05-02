@@ -1,0 +1,63 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2512                                 |
+|   \\  /    A nd           | Web:      www.OpenFOAM.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    location    "0";
+    object      k;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// k0 = 1.5 * (I*U)^2 with I=0.05, U~1 m/s -> 3.75e-3 m^2/s^2
+dimensions      [0 2 -2 0 0 0 0];
+
+internalField   uniform 1e-3;
+
+boundaryField
+{
+    inlet
+    {
+        type            fixedValue;
+        value           uniform 1e-3;
+    }
+
+    outlet
+    {
+        type            inletOutlet;
+        inletValue      uniform 3.75e-3;
+        value           uniform 3.75e-3;
+    }
+
+    atmosphere
+    {
+        type            inletOutlet;
+        inletValue      uniform 3.75e-3;
+        value           uniform 3.75e-3;
+    }
+
+    floor
+    {
+        type            kqRWallFunction;
+        value           uniform 3.75e-3;
+    }
+
+    spillway
+    {
+        type            kqRWallFunction;
+        value           uniform 3.75e-3;
+    }
+
+    frontAndBack
+    {
+        type            empty;
+    }
+}
+
+// ************************************************************************* //

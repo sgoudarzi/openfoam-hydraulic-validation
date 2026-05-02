@@ -1,0 +1,147 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2512                                 |
+|   \\  /    A nd           | Web:      www.OpenFOAM.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      snappyHexMeshDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+castellatedMesh true;
+snap            true;
+addLayers       true;
+
+// ----------------------------------------------------------------------
+// Geometry
+// ----------------------------------------------------------------------
+geometry
+{
+    spillway.stl
+    {
+        type    triSurfaceMesh;
+        name    spillway;
+    }
+
+    // FIX: refinement region now spans the full free-surface trajectory:
+    // upstream water level z ~ 5 m, falling along the chute to z ~ 0 at toe.
+    // Previous version only covered z in [3.5, 6.5], missing the chute.
+    freeSurfaceBox
+    {
+        type    searchableBox;
+        min     (-3.0  -0.1  0.0);
+        max     ( 8.0   0.2  6.0);
+    }
+}
+
+// ----------------------------------------------------------------------
+// Stage 1: Castellated mesh
+// ----------------------------------------------------------------------
+castellatedMeshControls
+{
+    maxLocalCells       1000000;
+    maxGlobalCells      2000000;
+    minRefinementCells  10;
+    nCellsBetweenLevels 3;
+
+    features
+    (
+        {
+            file    "spillway.eMesh";
+            level   3;
+        }
+    );
+
+    refinementSurfaces
+    {
+        spillway
+        {
+            level       (2 3);
+            patchInfo   { type wall; }
+        }
+    }
+
+    resolveFeatureAngle 30;
+
+    refinementRegions
+    {
+        freeSurfaceBox
+        {
+            mode    inside;
+            levels  ((1.0 2));
+        }
+    }
+
+    locationInMesh  (5.0 0.05 7.0);
+    allowFreeStandingZoneFaces  true;
+}
+
+// ----------------------------------------------------------------------
+// Stage 2: Snapping
+// ----------------------------------------------------------------------
+snapControls
+{
+    nSmoothPatch        3;
+    tolerance           2.0;
+    nSolveIter          50;
+    nRelaxIter          5;
+    nFeatureSnapIter    10;
+    implicitFeatureSnap false;
+    explicitFeatureSnap true;
+    multiRegionFeatureSnap false;
+}
+
+// ----------------------------------------------------------------------
+// Stage 3: Layer addition
+// ----------------------------------------------------------------------
+addLayersControls
+{
+    relativeSizes       true;
+    expansionRatio      1.2;
+    finalLayerThickness 0.5;
+    minThickness        0.05;
+
+    layers
+    {
+        spillway
+        {
+            nSurfaceLayers  4;
+        }
+    }
+
+    nGrow                       0;
+    featureAngle                130;
+    slipFeatureAngle            30;
+    nRelaxIter                  5;
+    nSmoothSurfaceNormals       1;
+    nSmoothNormals              3;
+    nSmoothThickness            10;
+    maxFaceThicknessRatio       0.5;
+    maxThicknessToMedialRatio   0.3;
+    minMedialAxisAngle          90;
+    nBufferCellsNoExtrude       0;
+    nLayerIter                  50;
+    nRelaxedIter                20;
+}
+
+meshQualityControls
+{
+    #include "meshQualityDict"
+}
+
+writeFlags
+(
+    scalarLevels
+    layerSets
+    layerFields
+);
+
+mergeTolerance  1e-6;
+
+// ************************************************************************* //

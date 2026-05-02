@@ -1,0 +1,71 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  2512                                  |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    arch        "LSB;label=32;scalar=64";
+    class       dictionary;
+    location    "0.5/uniform/functionObjects";
+    object      functionObjectProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+cdf7e925f5746741c316f5fbcf39ad0dfca90775
+{
+    Q_inlet
+    {
+        scalar
+        {
+            sum(inlet,phi)  -0.02176304678601967;
+        }
+    }
+    residuals
+    {
+        scalar
+        {
+            Ux_initial      0.00077278878;
+            Ux_final        4.8989327e-07;
+            Uz_initial      0.00091034749;
+            Uz_final        4.2919517e-07;
+            k_initial       0.012228866;
+            k_final         5.1569448e-07;
+            omega_initial   0.0070858741;
+            omega_final     8.4073097e-07;
+            p_rgh_initial   0.0037185498;
+            p_rgh_final     4.776383e-05;
+        }
+        label
+        {
+            Ux_iters        3;
+            Uz_iters        3;
+            k_iters         5;
+            omega_iters     4;
+            p_rgh_iters     1;
+        }
+    }
+}
+
+freeSurface
+{
+    alpha.water
+    {
+        file            "<case>/postProcessing/freeSurface/0.5/freeSurface.vtp";
+    }
+    p
+    {
+        file            "<case>/postProcessing/freeSurface/0.5/freeSurface.vtp";
+    }
+    U
+    {
+        file            "<case>/postProcessing/freeSurface/0.5/freeSurface.vtp";
+    }
+}
+
+
+// ************************************************************************* //

@@ -1,0 +1,47 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2512                                 |
+|   \\  /    A nd           | Web:      www.OpenFOAM.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      meshQualityDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Inline mesh-quality controls used by snappyHexMeshDict.
+// Replaces a previous '#includeEtc "caseDicts/meshQualityDict"' that
+// did not include the errorReduction key on this build.
+//
+// Values are the OpenFOAM v2512 standard defaults from
+// $FOAM_ETC/caseDicts/meshQualityDict, supplemented with the snapping-
+// stage entries (errorReduction, relaxed { ... }) that snappy requires.
+
+maxNonOrtho             65;
+maxBoundarySkewness     20;
+maxInternalSkewness     4;
+maxConcave              80;
+minVol                  1e-13;
+minTetQuality           1e-15;
+minArea                 -1;
+minTwist                0.02;
+minDeterminant          0.001;
+minFaceWeight           0.05;
+minVolRatio             0.01;
+minTriangleTwist        -1;
+minFlatness             0.5;
+nSmoothScale            4;
+errorReduction          0.75;
+
+// Relaxed quality criteria, used after nRelaxedIter snapping iterations
+relaxed
+{
+    maxNonOrtho     75;
+}
+
+// ************************************************************************* //

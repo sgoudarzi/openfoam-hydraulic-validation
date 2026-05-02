@@ -1,0 +1,26 @@
+#!/bin/bash
+# ----------------------------------------------------------------------
+# Allrun: build geometry, mesh, init fields, and solve
+# ----------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+
+. "${WM_PROJECT_DIR:?}/bin/tools/RunFunctions"
+
+if [ ! -f constant/triSurface/spillway.stl ]; then
+    echo "==> Generating spillway STL"
+    python3 generate_spillway_stl.py || exit 1
+    mkdir -p constant/triSurface
+    mv spillway.stl constant/triSurface/
+fi
+
+runApplication blockMesh
+runApplication surfaceFeatureExtract
+runApplication snappyHexMesh -overwrite
+runApplication checkMesh -allTopology -allGeometry
+
+restore0Dir
+runApplication setFields
+
+runApplication $(getApplication)
+
+echo "==> Done.  Open in ParaView: paraFoam"

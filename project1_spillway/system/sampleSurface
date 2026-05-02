@@ -1,0 +1,19 @@
+type            sets;
+libs            (sampling);
+
+writeControl    onEnd;
+interpolationScheme cellPointFace;
+setFormat       raw;
+fields          ( alpha.water );
+
+sets
+(
+    upstreamLine
+    {
+        type        uniform;
+        axis        z;
+        start       (-2 0.05 0);
+        end         (-2 0.05 8);
+        nPoints     400;
+    }
+);

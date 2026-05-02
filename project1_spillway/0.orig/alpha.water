@@ -1,0 +1,95 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2512                                 |
+|   \\  /    A nd           | Web:      www.OpenFOAM.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    location    "0";
+    object      alpha.water;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+dimensions      [0 0 0 0 0 0 0];
+
+internalField   uniform 0;     // overwritten by setFields
+
+boundaryField
+{
+    inlet
+    {
+        // ----------------------------------------------------------------
+        // Custom alpha BC.  Each face: 1 (water) below z = d_target,
+        // 0 (air) above.  This locks the inlet water depth and pairs
+        // with the U codedFixedValue.
+        // ----------------------------------------------------------------
+        type            codedFixedValue;
+        value           uniform 0;
+        name            spillwayInletAlpha;
+
+        codeInclude
+        #{
+            #include "fvCFD.H"
+        #};
+
+        codeOptions
+        #{
+            -I$(LIB_SRC)/finiteVolume/lnInclude \
+            -I$(LIB_SRC)/meshTools/lnInclude
+        #};
+
+        code
+        #{
+            const fvPatch& p = this->patch();
+
+            const scalar d_target = 5.0;     // must match U BC
+
+            const vectorField& Cf = p.Cf();
+            scalarField alphap(p.size(), 0.0);
+
+            forAll(p, faceI)
+            {
+                if (Cf[faceI].z() < d_target)
+                {
+                    alphap[faceI] = 1.0;
+                }
+            }
+
+            this->operator==(alphap);
+        #};
+    }
+
+    outlet
+    {
+        type            zeroGradient;
+    }
+
+    atmosphere
+    {
+        type            inletOutlet;
+        inletValue      uniform 0;
+        value           uniform 0;
+    }
+
+    floor
+    {
+        type            zeroGradient;
+    }
+
+    spillway
+    {
+        type            zeroGradient;
+    }
+
+    frontAndBack
+    {
+        type            empty;
+    }
+}
+
+// ************************************************************************* //
